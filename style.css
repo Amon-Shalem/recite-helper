@@ -1,0 +1,212 @@
+:root {
+  --bg: #f6f4ef;
+  --panel: #ffffff;
+  --text: #1f2328;
+  --muted: #6a6f78;
+  --line: #e2ded5;
+  --accent: #2f6fde;
+  --accent-ink: #ffffff;
+  --mark-bg: #ffe58a;
+  --mark-ink: #4a3600;
+  --blank: #d9d4c7;
+  --blank-mark: #f2cf55;
+  --good: #1f8a4c;
+  --bad: #c2410c;
+  --danger: #c62828;
+  --speaking: #dbe8ff;
+  --current: #2f6fde;
+  --reader-size: 20px;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1d21;
+    --panel: #24272d;
+    --text: #e7e9ec;
+    --muted: #9aa0aa;
+    --line: #373b43;
+    --accent: #6c9bff;
+    --accent-ink: #0e1420;
+    --mark-bg: #6b5410;
+    --mark-ink: #ffe9a6;
+    --blank: #454a54;
+    --blank-mark: #8a6d14;
+    --good: #4cc07c;
+    --bad: #f0875a;
+    --danger: #ff6b6b;
+    --speaking: #273a5c;
+    --current: #6c9bff;
+    --shadow: none;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+code { background: var(--line); padding: 0 .3em; border-radius: 4px; font-size: .9em; }
+
+button, select, input, textarea { font: inherit; color: inherit; }
+button, select {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button.danger { color: var(--danger); border-color: var(--danger); }
+button.danger.ghost { border-color: transparent; background: transparent; }
+button.good { color: var(--good); border-color: var(--good); font-weight: 600; }
+button.bad { color: var(--bad); border-color: var(--bad); font-weight: 600; }
+button.link-btn { min-height: 0; border: 0; background: none; padding: 2px 4px; color: var(--muted); text-decoration: underline; font-size: .85em; }
+button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+input[type="password"], input.title-input, textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 10px 12px;
+}
+input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+input[type="range"] { accent-color: var(--accent); width: 100%; min-width: 100px; }
+input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; }
+
+.hint { color: var(--muted); font-size: .88em; margin: .6em 0; }
+.warn { color: var(--bad); }
+.lead { color: var(--muted); }
+.spacer { flex: 1; }
+
+/* 解鎖 */
+.lock-screen { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
+.lock-card { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px 24px; box-shadow: var(--shadow); }
+.lock-card h1 { margin: 0 0 .2em; font-size: 1.6em; }
+#lockForm { display: grid; gap: 10px; margin-top: 12px; }
+#lockForm button { min-height: 46px; }
+.fold { margin-top: 12px; font-size: .92em; }
+.fold summary { cursor: pointer; color: var(--accent); padding: 4px 0; }
+.fold p { color: var(--muted); }
+
+/* 頂部 */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 12px 0;
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+.topbar-row, .tabs { max-width: 900px; margin: 0 auto; }
+.topbar-row { display: flex; gap: 8px; align-items: center; }
+.script-sel { flex: 1; min-width: 0; font-weight: 600; }
+.icon-btn { width: 44px; padding: 0; font-size: 1.1em; }
+.tabs { display: flex; gap: 4px; margin-top: 8px; }
+.tabs button { flex: 1; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: var(--muted); font-weight: 600; }
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+
+main { max-width: 900px; margin: 0 auto; padding: 14px 12px 40px; }
+.tab-panel h2 { font-size: 1.05em; margin: 1.6em 0 .6em; }
+.tab-panel h2:first-child { margin-top: .2em; }
+
+/* 編輯 */
+.title-input { font-weight: 600; font-size: 1.1em; margin-bottom: 10px; }
+.text-input { min-height: 52vh; resize: vertical; line-height: 1.8; font-size: 17px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+.btn-col { display: grid; gap: 4px; }
+
+/* 練習 */
+.practice-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.practice-tools label { display: inline-flex; align-items: center; gap: 6px; }
+.practice-tools label.check { min-height: 40px; }
+#ratioWrap input { width: 110px; }
+.progress { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; font-size: .88em; color: var(--muted); }
+.progress .bar { flex: 1; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+#progBar { height: 100%; width: 0; background: var(--good); transition: width .3s; }
+
+.reader {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px 18px 24px;
+  margin: 10px 0 16px;
+  font-size: var(--reader-size);
+  line-height: 1.95;
+  box-shadow: var(--shadow);
+  word-break: break-word;
+}
+.reader .para { margin: 0 0 .7em; }
+.reader .para:last-child { margin-bottom: 0; }
+.reader .empty, .reader .remain { color: var(--muted); font-size: 16px; }
+.reader .remain { margin-top: .8em; }
+.sent { border-radius: 4px; cursor: pointer; transition: background .15s; padding: 1px 0; }
+.sent.current { box-shadow: inset 0 -2px 0 var(--current); }
+.sent.speaking { background: var(--speaking); }
+.sent.mastered { text-decoration: underline dotted var(--good); text-underline-offset: 5px; }
+.sent.done { color: var(--muted); }
+.mk { background: var(--mark-bg); color: var(--mark-ink); border-radius: 3px; padding: 0 1px; }
+.blank {
+  color: transparent !important;
+  background: var(--blank);
+  border-radius: 3px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.blank.mk { background: var(--blank-mark); }
+.revealed { animation: pop .35s ease; }
+.revealed:not(.mk) { box-shadow: inset 0 -2px 0 var(--accent); }
+@keyframes pop { from { background: var(--speaking); } }
+.finish { text-align: center; padding: 10px 0; font-size: 17px; }
+.finish p { margin: .4em 0 .8em; }
+
+.bottom-dock {
+  position: sticky; bottom: 0; z-index: 5;
+  background: var(--bg);
+  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  display: grid; gap: 8px;
+}
+.step-bar, .speech-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+.step-bar button, .speech-bar button { flex: 1 1 auto; }
+
+/* 設定 */
+.form-grid { display: grid; grid-template-columns: 7em 1fr; gap: 10px 12px; align-items: center; }
+.form-grid .inline { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.form-grid select { min-width: 0; max-width: 100%; }
+#voiceSel { flex: 1; }
+output { min-width: 3.2em; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pass-form { display: grid; gap: 8px; margin: 8px 0; max-width: 420px; }
+.about p { color: var(--muted); font-size: .92em; }
+.version { margin-top: 2em; text-align: center; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(120px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  background: var(--text); color: var(--bg);
+  padding: 10px 16px; border-radius: 99px; z-index: 50;
+  max-width: calc(100vw - 32px); font-size: .92em; box-shadow: 0 4px 16px rgba(0,0,0,.2);
+}
+
+@media (max-width: 560px) {
+  main { padding: 10px 10px 30px; }
+  .reader { padding: 14px 12px 18px; }
+  .form-grid { grid-template-columns: 1fr; gap: 4px; }
+  .form-grid label { margin-top: 8px; font-weight: 600; }
+  .speech-bar button, .step-bar button { padding: 6px 8px; font-size: .92em; }
+  .text-input { min-height: 46vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1d21" media="(prefers-color-scheme: dark)">
+<title>背稿小幫手</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 解鎖畫面 -->
+<div id="lock" class="lock-screen">
+  <div class="lock-card">
+    <h1>背稿小幫手</h1>
+    <p id="lockLead" class="lead"></p>
+    <form id="lockForm" autocomplete="off" novalidate>
+      <label class="sr" for="pass1">密碼</label>
+      <input type="password" id="pass1" placeholder="密碼" autocomplete="current-password" required>
+      <label class="sr" for="pass2">再輸入一次密碼</label>
+      <input type="password" id="pass2" placeholder="再輸入一次密碼" autocomplete="new-password" hidden>
+      <button type="submit" id="unlockBtn" class="primary">解鎖</button>
+    </form>
+    <p id="lockHint" class="hint" role="alert"></p>
+    <details class="fold">
+      <summary>我的稿子存在哪裡？安全嗎？</summary>
+      <p>稿子只存在這台裝置的瀏覽器裡，不會上傳到任何伺服器。存之前會用你的密碼加密（AES‑GCM 256 位元，金鑰由密碼經 PBKDF2 60 萬次運算產生），頁面在你輸入密碼後才在本機解密。</p>
+      <p>別的網站讀不到這份資料；就算有人拿到這台裝置的瀏覽器資料，沒有密碼也只看到一串亂碼。密碼不會被儲存，忘記就無法救回，請記好。</p>
+    </details>
+    <details class="fold" id="resetFold" hidden>
+      <summary>忘記密碼？</summary>
+      <p>密碼無法找回。你可以清除這台裝置上的加密資料，重新開始。</p>
+      <button type="button" id="resetBtn" class="danger">清除資料，重新開始</button>
+    </details>
+  </div>
+</div>
+
+<!-- 主畫面 -->
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="topbar-row">
+      <label class="sr" for="scriptSel">選擇稿子</label>
+      <select id="scriptSel" class="script-sel"></select>
+      <button type="button" id="newBtn" class="icon-btn" title="新增稿子" aria-label="新增稿子">＋</button>
+      <button type="button" id="lockBtn" class="icon-btn" title="上鎖" aria-label="上鎖">🔒</button>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="edit">編輯</button>
+      <button type="button" role="tab" data-tab="practice">練習</button>
+      <button type="button" role="tab" data-tab="settings">設定</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 編輯 -->
+    <section id="tab-edit" class="tab-panel" hidden>
+      <label class="sr" for="titleInput">稿子標題</label>
+      <input id="titleInput" class="title-input" placeholder="稿子標題" maxlength="80">
+      <label class="sr" for="textInput">稿子內容</label>
+      <textarea id="textInput" class="text-input" placeholder="把稿子貼在這裡。&#10;選取一段文字，按「標記重點」，它就會變成 ==重點== 的樣子。" spellcheck="false"></textarea>
+      <div class="btn-row">
+        <button type="button" id="markBtn" class="primary">★ 標記重點</button>
+        <button type="button" id="unmarkBtn">取消標記</button>
+        <button type="button" id="clearMarksBtn">清除全部標記</button>
+        <span class="spacer"></span>
+        <button type="button" id="deleteBtn" class="danger ghost">刪除這份稿子</button>
+      </div>
+      <p class="hint">選取文字後按「標記重點」；也可以直接打 <code>==文字==</code>。內容會自動加密儲存。<span id="charCount"></span></p>
+    </section>
+
+    <!-- 練習 -->
+    <section id="tab-practice" class="tab-panel" hidden>
+      <div class="practice-tools">
+        <label>遮住
+          <select id="hideMode">
+            <option value="none">不遮</option>
+            <option value="marks">重點</option>
+            <option value="random">隨機遮字</option>
+            <option value="first">只留句首字</option>
+            <option value="all">全部</option>
+          </select>
+        </label>
+        <label id="ratioWrap" hidden>比例
+          <input type="range" id="hideRatio" min="10" max="90" step="10">
+          <output id="ratioVal"></output>
+        </label>
+        <button type="button" id="reshuffleBtn" hidden>重新洗牌</button>
+        <label class="check"><input type="checkbox" id="stepMode"> 逐句背誦</label>
+        <button type="button" id="peekBtn" aria-pressed="false">偷看全部</button>
+      </div>
+
+      <div class="progress" aria-live="polite">
+        <div class="bar"><div id="progBar"></div></div>
+        <span id="progText"></span>
+        <button type="button" id="resetProgBtn" class="link-btn">重設進度</button>
+      </div>
+
+      <div id="reader" class="reader" aria-live="off"></div>
+
+      <div class="bottom-dock">
+        <div id="stepBar" class="step-bar" hidden>
+          <button type="button" id="prevS">← 上一句</button>
+          <button type="button" id="sayS">🔊 這句</button>
+          <button type="button" id="showS" class="primary">看答案</button>
+          <button type="button" id="okS" class="good" hidden>✓ 記得</button>
+          <button type="button" id="againS" class="bad" hidden>✗ 再練</button>
+          <button type="button" id="nextS">下一句 →</button>
+        </div>
+        <div class="speech-bar" id="speechBar">
+          <button type="button" id="playAll" class="primary">▶ 全文</button>
+          <button type="button" id="playFrom">▶ 從這句</button>
+          <button type="button" id="playMarks">▶ 只讀重點</button>
+          <button type="button" id="playSel">▶ 讀選取</button>
+          <button type="button" id="pauseBtn" disabled>⏸ 暫停</button>
+          <button type="button" id="stopBtn" disabled>⏹ 停止</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 設定 -->
+    <section id="tab-settings" class="tab-panel" hidden>
+      <h2>朗讀</h2>
+      <p id="noSpeech" class="warn" hidden>這個瀏覽器不支援內建朗讀，請改用新版 Chrome、Edge 或 Safari。</p>
+      <div class="form-grid">
+        <label for="voiceSel">聲音</label>
+        <div class="inline">
+          <select id="voiceSel"></select>
+          <button type="button" id="testVoice">試聽</button>
+        </div>
+        <label for="rate">語速</label>
+        <div class="inline"><input type="range" id="rate" min="0.5" max="2" step="0.1"><output id="rateVal"></output></div>
+        <label for="pitch">音調</label>
+        <div class="inline"><input type="range" id="pitch" min="0.5" max="1.5" step="0.1"><output id="pitchVal"></output></div>
+        <label for="repeat">每句重複</label>
+        <select id="repeat">
+          <option value="1">1 次</option><option value="2">2 次</option><option value="3">3 次</option><option value="5">5 次</option>
+        </select>
+        <label for="gap">句間停頓</label>
+        <select id="gap">
+          <option value="0">不停</option>
+          <option value="1">1 秒</option>
+          <option value="2">2 秒</option>
+          <option value="3">3 秒</option>
+          <option value="5">5 秒</option>
+          <option value="auto">依句子長短（跟著複誦）</option>
+        </select>
+      </div>
+      <p class="hint">朗讀用的是瀏覽器和系統內建的語音，不連線到任何外部服務。可選的聲音依裝置而不同；找不到中文聲音時，可以到系統設定加裝「中文（台灣）」語音。</p>
+
+      <h2>顯示</h2>
+      <div class="form-grid">
+        <label for="fontSize">字體大小</label>
+        <div class="inline"><input type="range" id="fontSize" min="16" max="34" step="1"><output id="fontVal"></output></div>
+        <label for="splitMode">斷句方式</label>
+        <select id="splitMode">
+          <option value="sentence">整句（句號、問號、驚嘆號）</option>
+          <option value="clause">短句（也在逗號斷開）</option>
+        </select>
+      </div>
+
+      <h2>資料與密碼</h2>
+      <div class="btn-col">
+        <details class="fold">
+          <summary>更改密碼</summary>
+          <form id="passForm" autocomplete="off" novalidate class="pass-form">
+            <input type="password" id="newPass1" placeholder="新密碼" autocomplete="new-password">
+            <input type="password" id="newPass2" placeholder="再輸入一次新密碼" autocomplete="new-password">
+            <button type="submit" class="primary">更改密碼</button>
+          </form>
+        </details>
+        <div class="btn-row">
+          <button type="button" id="exportBtn">匯出加密備份</button>
+          <button type="button" id="importBtn">匯入備份</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <p class="hint">備份檔仍是加密的，要用當初的密碼才能打開。可以用它把稿子搬到另一台裝置。</p>
+        <div class="btn-row">
+          <button type="button" id="wipeBtn" class="danger">清除這台裝置上的所有資料</button>
+        </div>
+      </div>
+
+      <h2>關於資料保護</h2>
+      <div class="about">
+        <p>稿子存在瀏覽器的 localStorage，而不是 cookie：cookie 一個最多約 4 KB，裝不下一份稿子，而且每次開網頁都會被送到伺服器，太大還會讓網頁打不開。localStorage 一樣只有這個網站自己讀得到，又不會被傳出去。</p>
+        <p>資料用 AES‑GCM 加密，金鑰由你的密碼經 PBKDF2（SHA‑256，60 萬次）算出，只存在記憶體裡，上鎖或關掉分頁就消失。頁面不連線到任何外部服務。</p>
+      </div>
+      <p class="hint version">背稿小幫手 v1</p>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
