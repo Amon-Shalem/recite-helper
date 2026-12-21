@@ -143,6 +143,7 @@
         <label for="gap">句間停頓</label>
         <select id="gap">
           <option value="0">不停</option>
+          <option value="0.3">0.3 秒（自然換氣）</option>
           <option value="1">1 秒</option>
           <option value="2">2 秒</option>
           <option value="3">3 秒</option>
@@ -150,7 +151,8 @@
           <option value="auto">依句子長短（跟著複誦）</option>
         </select>
       </div>
-      <p class="hint">朗讀用的是瀏覽器和系統內建的語音，不連線到任何外部服務。可選的聲音依裝置而不同；找不到中文聲音時，可以到系統設定加裝「中文（台灣）」語音。</p>
+      <p id="voiceHint" class="hint voice-hint"></p>
+      <p class="hint">朗讀用的是瀏覽器內建的語音功能，頁面本身不呼叫任何 API。可選的聲音依瀏覽器和裝置而不同，標 ★ 的比較自然。語速設 0.9 到 1.1、句間停頓 0.3 秒，通常聽起來最順。</p>
 
       <h2>顯示</h2>
       <div class="form-grid">
@@ -187,7 +189,7 @@
       <h2>關於資料保護</h2>
       <div class="about">
         <p>稿子存在瀏覽器的 localStorage，而不是 cookie：cookie 一個最多約 4 KB，裝不下一份稿子，而且每次開網頁都會被送到伺服器，太大還會讓網頁打不開。localStorage 一樣只有這個網站自己讀得到，又不會被傳出去。</p>
-        <p>資料用 AES‑GCM 加密，金鑰由你的密碼經 PBKDF2（SHA‑256，60 萬次）算出，只存在記憶體裡，上鎖或關掉分頁就消失。頁面不連線到任何外部服務。</p>
+        <p>資料用 AES‑GCM 加密，金鑰由你的密碼經 PBKDF2（SHA‑256，60 萬次）算出，只存在記憶體裡，上鎖或關掉分頁就消失。頁面本身不連線到任何外部服務；只有你選了名稱有 Online 或 Google 的聲音時，瀏覽器會把要朗讀的句子送到該公司的語音服務。</p>
       </div>
       <p class="hint version">背稿小幫手 v1</p>
     </section>

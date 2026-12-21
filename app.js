@@ -9,12 +9,12 @@
   const td = new TextDecoder();
 
   const DEFAULT_SETTINGS = {
-    voiceURI: '', rate: 1, pitch: 1, repeat: 1, gap: '0',
+    voiceURI: '', rate: 1, pitch: 1, repeat: 1, gap: '0.3',
     fontSize: 20, splitMode: 'sentence',
     hideMode: 'none', hideRatio: 40, seed: 1, stepMode: false
   };
   const SAMPLE = '歡迎使用背稿小幫手。先到「編輯」把你的稿子貼上來，選取要特別記住的地方，按「標記重點」。\n' +
-    '練習時可以==遮住重點==、隨機遮字，或用==逐句背誦==一句一句考自己。按下朗讀，頁面會用==瀏覽器內建的語音==念給你聽，不需要任何網路服務。\n' +
+    '練習時可以==遮住重點==、隨機遮字，或用==逐句背誦==一句一句考自己。按下朗讀，頁面會用==瀏覽器內建的朗讀功能==念給你聽。\n' +
     '點一下灰色的格子就能看到答案。記住的句子會算進進度裡，加油！';
 
   // ---------- 小工具 ----------
@@ -498,21 +498,50 @@
     if (l.startsWith('zh') || l.startsWith('cmn')) return 2;
     return 0;
   }
+  // 聲音自然程度：Edge 的「Online (Natural)」、Apple 的「Premium/Enhanced」最自然，Google 線上語音次之
+  function qualityScore(v) {
+    const n = (v.name || '').toLowerCase();
+    if (/natural|neural/.test(n)) return 3;
+    if (/premium|enhanced|siri/.test(n)) return 2;
+    if (/google/.test(n)) return 1;
+    return 0;
+  }
+  const isOnlineVoice = (v) => !v.localService || /online|google/i.test(v.name || '');
   function loadVoices() {
     if (!speech.ok) return;
     const vs = speechSynthesis.getVoices().slice();
-    vs.sort((a, b) => langScore(b) - langScore(a) || (b.localService - a.localService) || a.name.localeCompare(b.name));
+    vs.sort((a, b) => langScore(b) - langScore(a) || qualityScore(b) - qualityScore(a) || a.name.localeCompare(b.name));
     speech.voices = vs;
     const sel = $('voiceSel');
     sel.textContent = '';
-    if (!vs.length) { sel.append(new Option('（系統預設）', '')); return; }
-    for (const v of vs) sel.append(new Option(`${v.name}（${v.lang}）`, v.voiceURI));
-    if (state) sel.value = pickVoice() ? pickVoice().voiceURI : '';
+    const best = vs[0];
+    sel.append(new Option(best ? `自動（目前：${best.name}）` : '自動（系統預設）', ''));
+    for (const v of vs) {
+      const star = qualityScore(v) >= 2 ? '★ ' : '';
+      sel.append(new Option(`${star}${v.name}（${v.lang}）`, v.voiceURI));
+    }
+    sel.value = state && vs.some((v) => v.voiceURI === S().voiceURI) ? S().voiceURI : '';
+    renderVoiceHint();
   }
   function pickVoice() {
     if (!speech.voices.length) return null;
     const want = state && S().voiceURI;
-    return speech.voices.find((v) => v.voiceURI === want) || speech.voices[0];
+    return (want && speech.voices.find((v) => v.voiceURI === want)) || speech.voices[0];
+  }
+  function renderVoiceHint() {
+    const h = $('voiceHint');
+    if (!h) return;
+    const v = pickVoice();
+    const zh = speech.voices.filter((x) => langScore(x) > 0);
+    const bestZh = zh[0];
+    let msg = '';
+    if (!speech.voices.length) msg = '還沒讀到任何聲音，請稍等幾秒或重新整理頁面。';
+    else if (!bestZh) msg = '這個瀏覽器沒有中文聲音。在 Windows 上建議改用 Microsoft Edge 開這個頁面。';
+    else if (qualityScore(bestZh) >= 3) {
+      msg = v && qualityScore(v) >= 3 ? `正在用自然語音「${v.name}」。` : `這個瀏覽器有自然語音，選標 ★ 的「${bestZh.name}」會比較自然。`;
+    } else msg = '這個瀏覽器沒有提供自然語音，聽起來會比較機械。在 Windows 上用 Microsoft Edge 打開這個頁面，選「Microsoft HsiaoChen Online (Natural)」最自然。';
+    if (v && isOnlineVoice(v)) msg += ' 這個聲音由瀏覽器連到 Microsoft 或 Google 的語音服務產生，朗讀的句子會傳給它們；想完全離線就選名稱沒有 Online、Google 的聲音。';
+    h.textContent = msg;
   }
 
   function setSpeechButtons() {
@@ -551,7 +580,7 @@
     if (!item) { finishSpeech(); return; }
     speech.speakingIdx = item.idx;
     markSpeaking(item.idx);
-    const u = new SpeechSynthesisUtterance(item.text);
+    const u = new SpeechSynthesisUtterance(speakable(item.text));
     const v = pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'zh-TW';
     u.rate = Number(S().rate) || 1;
@@ -564,6 +593,11 @@
     };
     speech.utter = u; // 保留參照，避免部分瀏覽器回收後不觸發 onend
     speechSynthesis.speak(u);
+  }
+
+  // 讓語音引擎念得順一點：去掉多餘空白和不必念的括號符號
+  function speakable(t) {
+    return t.replace(/[「」『』《》〈〉【】]/g, '').replace(/……|…/g, '，').replace(/\s+/g, ' ').trim();
   }
 
   function afterUtterance(item) {
@@ -853,7 +887,7 @@
     $('pauseBtn').addEventListener('click', togglePause);
     $('stopBtn').addEventListener('click', stopSpeech);
 
-    $('voiceSel').addEventListener('change', (e) => setSetting('voiceURI', e.target.value));
+    $('voiceSel').addEventListener('change', (e) => { setSetting('voiceURI', e.target.value); renderVoiceHint(); });
     $('testVoice').addEventListener('click', () => playQueue([{ text: '你好，這是朗讀的試聽。今天也一起把稿子背熟吧。', idx: -1 }]));
     $('rate').addEventListener('input', (e) => setSetting('rate', Number(e.target.value)));
     $('pitch').addEventListener('input', (e) => setSetting('pitch', Number(e.target.value)));
